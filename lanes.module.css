@@ -1,0 +1,555 @@
+/* The rail and its lanes on one grid: a column for the marks (tiles, dots, chevrons) as wide as Search's icon, and the
+ * text column Search's label starts. The `--rail-*` insets come from the coding app's frame (its stylesheet is
+ * private). */
+.rail {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-inline: var(--rail-inset, 0px);
+	--rail-step: calc(var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-control-gap-large));
+	--rail-group-gap: calc(var(--semantic-dimension-space-gap-small) + var(--semantic-dimension-space-gap-x-small));
+	--lane-text: calc(var(--rail-row-start) + var(--rail-step));
+	/* The marks' middle, from the row's start. */
+	--lane-mark: calc(var(--rail-row-start) + var(--semantic-dimension-size-icon) / 2);
+	--lane-accent: light-dark(oklch(50% 0.17 295), oklch(72% 0.14 295));
+	--lane-line: color-mix(in oklab, var(--semantic-color-text-secondary) 32%, transparent);
+	--lane-mono: var(--semantic-font-family-code);
+}
+
+/* What a session is at, as a colour. */
+.rail :is([data-status], [data-pressing]) {
+	--status: color-mix(in oklab, var(--semantic-color-text-secondary) 70%, transparent);
+}
+
+.rail :is([data-status="needs"], [data-pressing="needs"]) {
+	--status: light-dark(oklch(58% 0.13 70), oklch(77% 0.14 78));
+}
+
+.rail :is([data-status="failed"], [data-pressing="failed"]) {
+	--status: var(--semantic-color-text-negative);
+}
+
+.rail :is([data-status="working"], [data-pressing="working"]) {
+	--status: var(--lane-accent);
+}
+
+.rail :is([data-status="done"], [data-pressing="done"]) {
+	--status: var(--semantic-color-text-positive);
+}
+
+.browse,
+.lanes,
+.loose,
+.end {
+	display: flex;
+	flex-direction: column;
+}
+
+.browse {
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.lanes {
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.lanes:empty,
+.section:empty,
+.actions:empty {
+	display: none;
+}
+
+.chevron > svg {
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
+}
+
+/* Search takes the line's room, New its own at the end; what other plugins add to the header gets a line each below. */
+.actions {
+	flex-wrap: wrap;
+	gap: 0;
+	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.actions > * {
+	flex: 1 1 100%;
+	min-inline-size: 0;
+}
+
+.actions > :first-child {
+	flex: 1 1 0;
+}
+
+.actions [data-icon-start] {
+	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-inline-size: 0;
+	padding-inline-start: var(--rail-row-start);
+	color: var(--semantic-color-text-secondary);
+}
+
+.actions [data-icon-start] svg,
+.new [data-icon-button] {
+	color: var(--semantic-color-icon-secondary);
+}
+
+.actions > .new {
+	flex: none;
+	gap: 0;
+	padding-inline-end: var(--rail-row-end);
+}
+
+.lane {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.lane[data-open] {
+	padding-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+/* The state line adds the gap above the lane's tile; without it the header keeps the folded lane's height. */
+.lane[data-open]:has(.state) {
+	--header-top: 0.375rem;
+}
+
+/* The header: the monogram tile (its fold), the name, its end, and while open what it is at on a line of its own,
+ * only when there is something to say beside idle. */
+.header {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--rail-step) minmax(0, 1fr) auto;
+	align-items: center;
+	min-block-size: var(--semantic-dimension-size-large);
+	padding-block-start: var(--header-top, 0px);
+	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.header:has([data-active]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.header:has([data-coding-row]:focus-visible) {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.tile {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 1.625rem;
+	block-size: 1.625rem;
+	margin-inline-start: calc((var(--semantic-dimension-size-icon) - 1.625rem) / 2);
+	padding: 0;
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: none;
+	color: color-mix(in oklab, var(--lane-accent) 78%, var(--semantic-color-text-secondary));
+	cursor: pointer;
+}
+
+.tile:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.letter {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	line-height: 1;
+}
+
+.lane[data-open] .tile {
+	border-color: color-mix(in oklab, var(--lane-accent) 32%, transparent);
+	background: color-mix(in oklab, var(--lane-accent) 14%, transparent);
+	color: var(--lane-accent);
+}
+
+/* The tile's status, at its corner; none while all is idle. */
+.lane[data-open] .header:not([data-status="idle"]) .tile::after {
+	content: "";
+	position: absolute;
+	inset-block-end: -0.1875rem;
+	inset-inline-end: -0.1875rem;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--status);
+	box-shadow: 0 0 0 2px var(--semantic-color-background-canvas);
+}
+
+.heading {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	min-inline-size: 0;
+}
+
+/* Pi Roam's row as the header's name: its link covers the header, its fold is the tile, its end stays out of sight. */
+.title {
+	flex: 0 1 auto;
+	min-inline-size: 0;
+	--rail-row-start: 0px;
+	--rail-row-end: 0px;
+	--semantic-color-background-fill-ghost-neutral-hover: transparent;
+	--semantic-color-background-fill-ghost-neutral-active: transparent;
+}
+
+.title:has([data-coding-row]:focus-visible) {
+	--semantic-color-focus-halo: transparent;
+}
+
+.header .title > div {
+	position: static;
+	grid-template-columns: minmax(0, 1fr);
+	min-block-size: 0;
+}
+
+.title [data-coding-fold] {
+	display: none;
+}
+
+.title > div > span:last-child {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	visibility: hidden;
+}
+
+.header .title [data-coding-row],
+.placeLink {
+	color: var(--lane-accent);
+	font: var(--semantic-typography-ui-label);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.placeLink,
+.handle {
+	overflow: hidden;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.handle {
+	position: relative;
+	z-index: 1;
+	flex: 0 100 auto;
+	min-inline-size: 3rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-family: var(--lane-mono);
+}
+
+.handle:hover {
+	text-decoration: underline;
+}
+
+:is(.handle, .placeLink):focus-visible {
+	border-radius: var(--semantic-dimension-radius-small);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.state,
+.folded,
+.looseHeader,
+.foldLine {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-family: var(--lane-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+.state {
+	grid-column: 2 / -1;
+	min-inline-size: 0;
+	padding-block-end: var(--semantic-dimension-space-gap-x-small);
+	overflow: hidden;
+	color: var(--status);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ends {
+	grid-area: 1 / 3;
+	justify-self: end;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
+.folded {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding-inline-start: var(--semantic-dimension-space-gap-small);
+	white-space: nowrap;
+}
+
+.folded[data-pressing] {
+	color: var(--status);
+}
+
+.dot {
+	flex: none;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--status);
+}
+
+.add {
+	position: relative;
+	z-index: 1;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* A lane's folds go on its line: the chevron is a mark on it. */
+.foldLine {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	text-align: start;
+	--semantic-color-background-fill-ghost-hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--semantic-color-background-fill-ghost-active: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+/* One among things' rows: their type, its icon where theirs are. */
+.foldLine.thingLine {
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.thingEnd {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+/* What such a fold opens, a level in (Pi Roam's rows indent by this). */
+.nested {
+	--rail-depth: 1;
+}
+
+.thingIcon {
+	display: inline-flex;
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.thingIcon > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.chevron {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+	transition: rotate var(--semantic-transition-movement-disclosure);
+}
+
+.foldLine[aria-expanded="true"] .chevron {
+	rotate: 90deg;
+}
+
+.loose,
+.end,
+.section {
+	padding-block-start: var(--semantic-dimension-space-gap-small);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+}
+
+.end {
+	padding-block-end: var(--semantic-dimension-space-gap-small);
+}
+
+.looseHeader {
+	display: flex;
+	align-items: center;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--lane-text) var(--rail-row-end);
+}
+
+.looseHeader .name {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.looseHeader [data-icon-button] {
+	color: var(--semantic-color-icon-secondary);
+}
+
+/* Global as Pi Roam's own sidebar has it: its label over the icons' column, its rows flush. */
+.globals {
+	margin-block-start: var(--rail-group-gap);
+}
+
+.globalLabel {
+	display: flex;
+	align-items: center;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.sectionTitle {
+	color: var(--semantic-color-text-secondary);
+}
+
+.note {
+	margin: 0;
+	padding-block: var(--semantic-dimension-space-gap-x-small);
+	padding-inline: var(--lane-text) var(--rail-row-end);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.more {
+	align-self: flex-start;
+	margin-inline-start: var(--lane-text);
+	padding-inline: 0;
+	color: var(--semantic-color-text-secondary);
+}
+
+.archived {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-inline: var(--lane-text) var(--rail-row-end);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+@media (hover: hover) and (width >= 48rem) {
+	.header:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+
+	.header:has([data-active]):hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-active);
+	}
+
+	.tile:hover {
+		border-color: color-mix(in oklab, var(--lane-accent) 46%, transparent);
+		background: color-mix(in oklab, var(--lane-accent) 22%, transparent);
+	}
+
+	/* Unseen, not undrawn, so Tab reaches them. The lane's end and "+" share its cell, "+" taking its place. */
+	.ends {
+		display: grid;
+		grid-template-columns: auto;
+		justify-items: end;
+		align-items: center;
+	}
+
+	.ends > * {
+		grid-area: 1 / 1;
+	}
+
+	.add,
+	.newMore {
+		opacity: 0;
+	}
+
+	.header:has(.add):is(:hover, :has(:focus-visible)) .folded {
+		opacity: 0;
+	}
+
+	.header:is(:hover, :has(:focus-visible)) .add,
+	.actions:is(:hover, :has(:focus-visible)) .newMore,
+	.newMore[data-popup-open] {
+		opacity: 1;
+	}
+}
+
+/* Without a pointer the menu's ⋯ stays, and a fold says it is one. */
+@media (hover: none) or (width < 48rem) {
+	.title > div > span:last-child {
+		inset-inline-end: 0;
+	}
+
+	/* A folded lane's count stands there; its menu makes sessions too. */
+	.lane:not([data-open]) .add {
+		display: none;
+	}
+
+	.title [data-coding-more] {
+		visibility: visible;
+		z-index: 1;
+	}
+
+	.header {
+		padding-inline-end: var(--semantic-dimension-size-x-large);
+	}
+
+	.foldLine,
+	.archived,
+	.actions [data-icon-start] {
+		min-block-size: var(--semantic-dimension-size-large);
+	}
+}
+
+/* Pi Roam's own rows are larger in a phone's drawer: the folds among them too. */
+@media (width < 48rem) {
+	.foldLine.thingLine {
+		font: var(--semantic-typography-ui-primary);
+	}
+
+	.globalLabel {
+		min-block-size: var(--semantic-dimension-size-large);
+	}
+}

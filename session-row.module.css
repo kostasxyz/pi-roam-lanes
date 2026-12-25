@@ -1,0 +1,329 @@
+/* A session's row over the coding app's one-line `RailRowView` (`.main`). That view's class names are private, so its
+ * parts are found by its data attributes and order: its line is `.main`'s child, its link `[data-coding-row]`, and its
+ * end (time, status, ⋯) the line's last span. Colours by status and the grid are the rail's (`lanes.module.css`). */
+.row {
+	/* The dot's middle, from the row's top. */
+	--dot-at: 1rem;
+	position: relative;
+	padding-block: var(--semantic-dimension-space-gap-x-small) 0.5rem;
+	padding-inline: var(--lane-text) var(--rail-row-end);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.row:has([data-active]) {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.row:has([data-coding-row]:focus-visible) {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.dot {
+	position: absolute;
+	inset-block-start: calc(var(--dot-at) - 0.25rem);
+	inset-inline-start: calc(var(--lane-mark) - 0.25rem);
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--status);
+}
+
+.row::before {
+	inset-block: 0 calc(100% - var(--dot-at) + 0.5rem);
+}
+
+.row::after {
+	inset-block: calc(var(--dot-at) + 0.5rem) 0;
+}
+
+/* The lane's line, broken around the dot. In parts of the rows' own, so it needs no colour of what is behind it. */
+[data-lane]:not([data-lane="loose"]) .row::before,
+[data-lane]:not([data-lane="loose"]) .row::after {
+	content: "";
+	position: absolute;
+	inset-inline-start: calc(var(--lane-mark) - 0.5px);
+	inline-size: 1px;
+	background: var(--lane-line);
+	pointer-events: none;
+}
+
+/* The fill and the ring are the whole row's, not the first line's. */
+.main {
+	min-inline-size: 0;
+	--rail-row-start: 0px;
+	--rail-row-end: 0px;
+	--semantic-color-background-fill-ghost-neutral-hover: transparent;
+	--semantic-color-background-fill-ghost-neutral-active: transparent;
+}
+
+.main:has([data-coding-row]:focus-visible) {
+	--semantic-color-focus-halo: transparent;
+}
+
+/* The link covers its nearest positioned box: the row, once its line is none. */
+.row .main > div {
+	position: static;
+	grid-template-columns: minmax(0, 1fr);
+	min-block-size: var(--semantic-dimension-size-small);
+}
+
+/* A session's own fold (its things, with things shown) is the tree's. */
+.main [data-coding-fold] {
+	display: none;
+}
+
+.main > div > span:last-child {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: var(--rail-row-end);
+	visibility: hidden;
+}
+
+.about,
+.detail,
+.agent {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+.about {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-inline-size: 0;
+	min-block-size: var(--semantic-dimension-size-small);
+}
+
+.word,
+.end,
+.detail,
+.agentStep {
+	font-family: var(--lane-mono);
+	white-space: nowrap;
+}
+
+.word {
+	color: var(--status);
+}
+
+[data-status="idle"] .word {
+	color: inherit;
+}
+
+.end {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-inline-start: auto;
+}
+
+.pin {
+	display: inline-flex;
+}
+
+:is(.pin, .quick, .pullLine) svg {
+	flex: none;
+	inline-size: 0.95rem;
+	block-size: 0.95rem;
+}
+
+.chip,
+.pull {
+	display: inline-block;
+	overflow: hidden;
+	padding: 0.05rem 0.4rem;
+	border: 0;
+	border-radius: 0.3rem;
+	background: color-mix(in oklab, var(--chip) 17%, transparent);
+	color: var(--chip);
+	font: inherit;
+	line-height: 1.4;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chip {
+	--chip: light-dark(oklch(48% 0.13 var(--chip-hue)), oklch(79% 0.11 var(--chip-hue)));
+	min-inline-size: 2rem;
+}
+
+/* Above the row's link. */
+.pull {
+	--chip: var(--state);
+	position: relative;
+	z-index: 1;
+	flex: none;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+/* Several: their icon and how many. */
+.pull > svg {
+	inline-size: 0.8rem;
+	block-size: 0.8rem;
+	margin-inline-end: 0.2rem;
+	vertical-align: -0.1rem;
+}
+
+.pull:hover {
+	text-decoration: underline;
+}
+
+:is(.pull, .pullLine):focus-visible {
+	border-radius: var(--semantic-dimension-radius-small);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+/* GitHub's colours: what a pull request's state looks like everywhere else. */
+[data-state="open"] {
+	--state: light-dark(#1a7f37, #3fb950);
+}
+
+[data-state="draft"] {
+	--state: var(--semantic-color-text-secondary);
+}
+
+[data-state="merged"] {
+	--state: light-dark(#8250df, #ab9df2);
+}
+
+[data-state="closed"] {
+	--state: light-dark(#cf222e, #f85149);
+}
+
+.pulls {
+	display: flex;
+	flex-direction: column;
+	max-inline-size: min(24rem, 90vw);
+	padding: var(--semantic-dimension-space-gap-x-small);
+}
+
+.pullLine {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	padding: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+}
+
+.pullLine:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.pullLine svg {
+	color: var(--state);
+}
+
+.number {
+	color: var(--semantic-color-text-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.pullTitle {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.detail,
+.agent {
+	margin: 0;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.agent {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding-block-start: 0.25rem;
+}
+
+.agent[data-status]::before {
+	content: "";
+	flex: none;
+	align-self: center;
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	border-radius: 50%;
+	background: var(--status);
+}
+
+.agentName {
+	min-inline-size: 0;
+	overflow: hidden;
+	color: color-mix(in oklab, var(--semantic-color-text-secondary), var(--semantic-color-text-primary) 40%);
+	text-overflow: ellipsis;
+}
+
+.quick {
+	display: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	z-index: 1;
+}
+
+.quick .button {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.quick .button:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+/* With a pointer: the buttons in the time's place, also for the keyboard's focus and while their menu is open. */
+@media (hover: hover) and (width >= 48rem) {
+	.row:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+
+	.row:has([data-active]):hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-active);
+	}
+
+	/* Unseen, not `display: none`: while Tab moves from the row's link to a button, neither has the focus, and a button
+	 * undrawn at that moment can't take it. */
+	.quick {
+		position: absolute;
+		inset-inline-end: var(--rail-row-end);
+		display: inline-flex;
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.row:is(:hover, :has(:focus-visible), :has([data-popup-open])):not(:has([data-coding-row][hidden])) {
+		& .quick {
+			opacity: 1;
+			pointer-events: auto;
+		}
+
+		& .end {
+			visibility: hidden;
+		}
+	}
+}
+
+/* Without one there is no right click either: ⋯ stays, at the end of the row. */
+@media (hover: none) or (width < 48rem) {
+	.row {
+		padding-inline-end: var(--semantic-dimension-size-x-large);
+	}
+
+	.main > div > span:last-child {
+		inset-inline-end: 0;
+	}
+
+	.main [data-coding-more] {
+		visibility: visible;
+		z-index: 1;
+	}
+}

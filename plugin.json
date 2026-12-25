@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "skapator.lanes",
+	"version": "0.1.2",
+	"title": "Lanes",
+	"description": "A project-based sidebar for Pi Roam that puts agent questions and failures first.",
+	"requires": ["pi.coding"]
+}
